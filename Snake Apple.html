@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Snake Apple</title>
+<meta name="claude:search" content="A classic snake game where you eat apples to grow. It has a play button, a scoreboard of top players with your own rank (99+ beyond 99th), and settings for music and button sounds. Play with WASD or arrow keys on a computer, or swipe or on-screen buttons on a phone. Similar to Nokia Snake.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f6ec;--card:#fff;--tx:#1d2b1a;--mu:#5d6e58;--ac:#3f9b3a;--ac2:#2c7a28;--bd:#d5e2cd;--bd2:#e7f0e1;--cv:#e9f3e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a11;--card:#1c271b;--tx:#e8f2e4;--mu:#98a994;--ac:#58b852;--ac2:#3f9b3a;--bd:#2e3d2c;--bd2:#243222;--cv:#18231a}}
+:root[data-theme="dark"]{--bg:#121a11;--card:#1c271b;--tx:#e8f2e4;--mu:#98a994;--ac:#58b852;--ac2:#3f9b3a;--bd:#2e3d2c;--bd2:#243222;--cv:#18231a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+.app{width:100%;max-width:460px;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{margin:4px 0 2px;font-size:30px;text-align:center}.sub{text-align:center;color:var(--mu);margin:0 0 12px;font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:var(--bd2);color:var(--tx)}
+button.p{background:var(--ac);color:#fff;font-weight:700;font-size:20px;width:100%;padding:14px}button.p:active{background:var(--ac2)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+input[type=text]{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:6px 0 12px;-webkit-user-select:text;user-select:text}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats b{display:block;font-size:22px}.stats span{font-size:12px;color:var(--mu)}
+ol{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;padding:8px 10px;border-radius:10px;font-size:15px}li:nth-child(odd){background:var(--bd2)}li.me{outline:2px solid var(--ac)}li .n{width:28px;color:var(--mu)}li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li .sc{font-weight:700}
+.hide{display:none!important}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hud{font-weight:700}
+canvas{width:100%;aspect-ratio:1;display:block;background:var(--cv);border:2px solid var(--bd);border-radius:12px;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center;margin-top:12px}.pad button{font-size:24px;padding:0}
+.up{grid-column:2;grid-row:1}.lf{grid-column:1;grid-row:2}.dn{grid-column:2;grid-row:2}.rt{grid-column:3;grid-row:2}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}.ov .card{width:100%;max-width:380px;margin:0}
+.sw{width:50px;height:28px;border-radius:14px;background:var(--bd);position:relative;padding:0;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}.sw.on{background:var(--ac)}.sw.on::after{left:25px}
+.seg{display:flex;gap:6px}.seg button{padding:8px 12px}.seg button.on{background:var(--ac);color:#fff}
+.set{padding:10px 0;border-bottom:1px solid var(--bd2)}small{color:var(--mu)}
+</style></head><body><div class="app">
+
+<div id="menu">
+ <h1>🐍 Snake Apple</h1><p class="sub">Eat apples. Grow longer. Beat the board.</p>
+ <div class="card">
+  <label for="nm"><small>Your nickname</small></label>
+  <input id="nm" type="text" maxlength="12" placeholder="Player" autocomplete="off">
+  <button class="p" id="play">▶ Play</button>
+  <div class="row" style="margin-top:10px"><button id="openSet">⚙ Settings</button><small id="hint"></small></div>
+ </div>
+ <div class="card"><b>My stats</b>
+  <div class="stats" style="margin-top:10px"><div><b id="sBest">0</b><span>Best score</span></div><div><b id="sRank">–</b><span>My rank</span></div><div><b id="sGames">0</b><span>Games played</span></div></div>
+  <small id="rankNote" style="display:block;margin-top:8px"></small></div>
+ <div class="card"><b>🏆 Scoreboard</b> <small>(top players)</small><ol id="board"></ol></div>
+</div>
+
+<div id="game" class="hide">
+ <div class="top"><button id="back">← Menu</button><div class="hud">Score <span id="sc">0</span> · Best <span id="bs">0</span></div></div>
+ <canvas id="cv" width="400" height="400"></canvas>
+ <div id="pad" class="pad hide"><button class="up" data-d="U">▲</button><button class="lf" data-d="L">◀</button><button class="dn" data-d="D">▼</button><button class="rt" data-d="R">▶</button></div>
+ <p class="sub" id="ctlHint" style="margin-top:10px"></p>
+</div>
+
+<div id="over" class="ov hide"><div class="card" style="text-align:center">
+ <h2 style="margin:0 0 6px">Game over</h2><div style="font-size:42px;font-weight:800" id="fs">0</div>
+ <p id="fmsg" style="color:var(--mu)"></p>
+ <button class="p" id="again">↻ Play again</button><div style="height:8px"></div><button id="toMenu" style="width:100%">Menu</button></div></div>
+
+<div id="settings" class="ov hide"><div class="card">
+ <div class="row"><b>Settings</b><button id="closeSet">✕</button></div>
+ <div class="row set"><span>🎵 Music</span><button class="sw" id="tMusic"></button></div>
+ <div class="row set"><span>🔘 Button click sound</span><button class="sw" id="tClick"></button></div>
+ <div class="row set"><span>🍎 Apple-eating sound</span><button class="sw" id="tEat"></button></div>
+ <div class="set" id="ctlSet"><div style="margin-bottom:8px">📱 Touch controls</div><div class="seg"><button data-c="swipe">Swipe</button><button data-c="buttons">Buttons</button></div></div>
+ <small style="display:block;margin-top:10px">On a computer: use W A S D (or arrow keys).</small>
+</div></div>
+
+</div>
+<script>
+const $=id=>document.getElementById(id), N=20;
+const touch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
+// ---------- storage ----------
+let S={music:true,click:true,eat:true,ctl:"swipe",name:"",best:0,games:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem("snakeApple")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("snakeApple",JSON.stringify(S))}catch(e){}};
+// ---------- audio ----------
+let AC=null,mTimer=null,step=0;
+function ctx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,d,type="square",v=.08,t0=0,slide){const a=ctx();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function crunch(){const a=ctx();if(!a)return;const len=a.sampleRate*.12,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2)*(i%900<450?1:.4);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type="bandpass";f.frequency.value=1800;g.gain.value=.5;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start();tone(520,.07,"triangle",.1,0,880);tone(780,.08,"triangle",.1,.07,1100)}
+const sClick=()=>{if(S.click)tone(660,.05,"square",.05)};
+const sEat=()=>{if(S.eat)crunch()};
+const sOver=()=>{if(S.eat){tone(300,.25,"sawtooth",.1,0,90);tone(160,.35,"sawtooth",.1,.2,60)}};
+const mel=[262,330,392,330,294,349,440,349,262,330,392,523,494,392,330,294],bass=[131,131,175,175];
+function musicTick(){if(!S.music)return;const n=mel[step%mel.length];tone(n,.22,"triangle",.045);if(step%4===0)tone(bass[(step/4)%4|0],.5,"sine",.06);step++}
+function musicSync(){clearInterval(mTimer);mTimer=null;if(S.music&&AC){mTimer=setInterval(musicTick,260)}}
+// ---------- UI ----------
+function views(v){["menu","game"].forEach(x=>$(x).classList.toggle("hide",x!==v))}
+function syncSettings(){$("tMusic").classList.toggle("on",S.music);$("tClick").classList.toggle("on",S.click);$("tEat").classList.toggle("on",S.eat);
+ $("ctlSet").classList.toggle("hide",!touch);document.querySelectorAll("[data-c]").forEach(b=>b.classList.toggle("on",b.dataset.c===S.ctl));
+ $("pad").classList.toggle("hide",!(touch&&S.ctl==="buttons"));
+ $("ctlHint").textContent=touch?(S.ctl==="swipe"?"Swipe on the board to steer":"Use the arrow buttons to steer"):"Use W A S D or arrow keys";}
+function tog(k,id){$(id).onclick=()=>{S[k]=!S[k];save();syncSettings();if(k==="click"&&S.click)sClick();if(k==="music"){ctx();musicSync()}}}
+tog("music","tMusic");tog("click","tClick");tog("eat","tEat");
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.ctl=b.dataset.c;save();sClick();syncSettings()});
+$("openSet").onclick=()=>{ctx();sClick();$("settings").classList.remove("hide")};
+$("closeSet").onclick=()=>{sClick();$("settings").classList.add("hide")};
+$("nm").value=S.name;$("nm").oninput=()=>{S.name=$("nm").value.trim().slice(0,12);save()};
+// ---------- leaderboard ----------
+let db=null,uid=null,rows=[];
+function myRank(){if(!S.best)return"–";const r=1+rows.filter(x=>x.id!==uid&&x.score>S.best).length;return r>99?"99+":"#"+r}
+function renderBoard(){
+ const ol=$("board");ol.textContent="";let list=rows.slice();
+ if(!uid&&S.best)list=[{id:"local",name:S.name||"You",score:S.best}];
+ list.slice(0,10).forEach((r,i)=>{const li=document.createElement("li");if(r.id===uid||r.id==="local")li.className="me";
+  [["n",(i+1)+"."],["nm",r.name||"Player"],["sc",String(r.score)]].forEach(([c,t])=>{const s=document.createElement("span");s.className=c;s.textContent=t;li.appendChild(s)});ol.appendChild(li)});
+ if(!list.length){const li=document.createElement("li");li.textContent="No scores yet. Be the first!";ol.appendChild(li)}
+ $("sBest").textContent=S.best;$("sGames").textContent=S.games;$("sRank").textContent=uid?myRank():(S.best?"#1":"–");
+ $("rankNote").textContent=uid?"":"Scoreboard is saved on this device only.";
+}
+function pushScore(){if(db&&uid&&S.best){try{db.doc("scores/"+uid).set({name:S.name||"Player",score:S.best,t:Date.now()}).catch(()=>{})}catch(e){}}}
+(async()=>{try{if(!window.claude)return;const u=await claude.use("user");uid=u?await u.id():null;db=await claude.use("db");
+ if(!db||!uid){uid=null;return}
+ db.collection("scores").orderBy("score","desc").limit(100).onSnapshot(s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));renderBoard()},()=>{});
+ if(S.best)pushScore();}catch(e){uid=null}renderBoard()})();
+// ---------- game ----------
+const cv=$("cv"),g=cv.getContext("2d"),C=cv.width/N;
+let snake,dir,q,apple,score,alive=false,last=0,speed,raf;
+const V={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+function newApple(){let p;do{p=[Math.random()*N|0,Math.random()*N|0]}while(snake.some(s=>s[0]===p[0]&&s[1]===p[1]));apple=p}
+function start(){snake=[[10,10],[9,10],[8,10]];dir="R";q=[];score=0;speed=150;newApple();$("sc").textContent=0;$("bs").textContent=S.best;alive=true;last=0;$("over").classList.add("hide");views("game");syncSettings();ctx();musicSync();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function turn(d){if(!alive)return;const l=q.length?q[q.length-1]:dir;if(d===l)return;const o={U:"D",D:"U",L:"R",R:"L"};if(o[d]===l)return;if(q.length<2)q.push(d)}
+function loop(t){if(!alive)return;if(t-last>=speed){last=t;tick()}draw();raf=requestAnimationFrame(loop)}
+function tick(){if(q.length)dir=q.shift();const[dx,dy]=V[dir],h=[snake[0][0]+dx,snake[0][1]+dy];
+ if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||snake.some(s=>s[0]===h[0]&&s[1]===h[1]))return end();
+ snake.unshift(h);if(h[0]===apple[0]&&h[1]===apple[1]){score++;$("sc").textContent=score;sEat();speed=Math.max(60,speed-3);newApple()}else snake.pop()}
+function draw(){g.clearRect(0,0,cv.width,cv.height);
+ const cs=getComputedStyle(document.documentElement);g.fillStyle=cs.getPropertyValue("--bd2");
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++)if((x+y)%2)g.fillRect(x*C,y*C,C,C);
+ g.fillStyle="#e23b3b";g.beginPath();g.arc(apple[0]*C+C/2,apple[1]*C+C/2+1,C*.38,0,7);g.fill();
+ g.fillStyle="#3f9b3a";g.fillRect(apple[0]*C+C/2,apple[1]*C+2,3,6);
+ snake.forEach((s,i)=>{g.fillStyle=i?"#4cb046":"#2c7a28";g.beginPath();g.roundRect(s[0]*C+1,s[1]*C+1,C-2,C-2,i?6:8);g.fill()});
+ const h=snake[0],[dx,dy]=V[dir];g.fillStyle="#fff";[[-1],[1]].forEach(([k])=>{const ex=h[0]*C+C/2+(dx?dx*4:k*4),ey=h[1]*C+C/2+(dy?dy*4:k*4);g.beginPath();g.arc(ex,ey,2.6,0,7);g.fill()})}
+function end(){alive=false;draw();sOver();S.games++;let nb=score>S.best;if(nb){S.best=score;pushScore()}save();
+ $("fs").textContent=score;$("fmsg").textContent=nb&&score>0?"🎉 New personal best!":"Best: "+S.best;renderBoard();$("over").classList.remove("hide")}
+// ---------- input ----------
+const K={w:"U",arrowup:"U",s:"D",arrowdown:"D",a:"L",arrowleft:"L",d:"R",arrowright:"R"};
+addEventListener("keydown",e=>{const d=K[e.key.toLowerCase()];if(d&&!$("game").classList.contains("hide")){e.preventDefault();turn(d)}});
+document.querySelectorAll("#pad button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();turn(b.dataset.d)}));
+let ts=null;cv.addEventListener("touchstart",e=>{ts=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+cv.addEventListener("touchmove",e=>{if(S.ctl!=="swipe"||!ts)return;const dx=e.touches[0].clientX-ts[0],dy=e.touches[0].clientY-ts[1];if(Math.max(Math.abs(dx),Math.abs(dy))>24){turn(Math.abs(dx)>Math.abs(dy)?(dx>0?"R":"L"):(dy>0?"D":"U"));ts=[e.touches[0].clientX,e.touches[0].clientY]}},{passive:true});
+$("play").onclick=()=>{ctx();sClick();start()};
+$("again").onclick=()=>{sClick();start()};
+$("toMenu").onclick=()=>{sClick();$("over").classList.add("hide");views("menu");alive=false;renderBoard()};
+$("back").onclick=()=>{sClick();alive=false;views("menu");renderBoard()};
+$("hint").textContent=touch?"Swipe or buttons":"WASD / arrows";
+syncSettings();renderBoard();
+</script></body></html>
